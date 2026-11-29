@@ -10,7 +10,9 @@ Both services are free for a project this size.
 | `claude-shim.js` | Connects the app to Supabase instead of Claude's database |
 | `config.js` | **The one file you edit:** your Supabase URL and public key |
 | `supabase.js` | The Supabase JavaScript library (v2.118.0), bundled so the app needs no CDN |
+| `admin.html` | The admin page: sign in, delete check-ins, manage departments and teams |
 | `supabase/schema.sql` | Creates the table and its access rules. Run it once. |
+| `supabase/admin.sql` | Adds departments/teams tables and admin rules. Run it once, after schema.sql. |
 | `supabase/seed-sample-data.sql` | Optional: the 6 sample check-ins, for screenshots |
 
 ## 1. Create the database (Supabase, about 5 minutes)
@@ -42,6 +44,19 @@ You get a public link immediately.
 Open the link in two different browsers (or a phone and a laptop). Submit a check-in in one and
 reload the Team board in the other. It should appear in both, and still be there after a reload.
 
+## 4. Set up the admin page (about 3 minutes)
+The admin page is at `/admin.html` on your site (there's also a small **Admin** link at the bottom
+of the main page).
+1. In Supabase, open **SQL Editor**, then **New query**. Paste all of `supabase/admin.sql` and click
+   **Run**. It creates the departments and teams lists (pre-filled with the current 12 departments)
+   and the admin rules. Notices like "policy ... does not exist, skipping" are normal.
+2. Open **Authentication**, then **Users**, then **Add user**, then **Create new user**. Enter your
+   email and a strong password, and tick **Auto Confirm User**.
+3. Back in the SQL Editor, run this with your email:
+   `insert into public.admins (user_id, email) select id, email from auth.users where email = 'you@example.com';`
+4. Recommended: **Authentication**, then **Sign In / Providers**, and turn off **Allow new users to sign up**.
+5. Open `/admin.html` on your site and sign in.
+
 ## How access works (good to mention in the write-up)
 - **Reading:** anyone can read every check-in.
 - **Writing:** the database refuses direct writes. Saving goes through a database function,
@@ -49,6 +64,11 @@ reload the Team board in the other. It should appear in both, and still be there
 - **Editing your own entry:** each browser creates a random secret the first time it submits.
   The database stores only a SHA-256 hash of that secret, which the public can't read. Only the
   browser holding the secret can update or delete that check-in.
+- **Admins:** sign in with Supabase Auth (email + password over HTTPS; Supabase stores only a
+  salted bcrypt hash of the password and gives the browser a signed, expiring token). The database
+  itself checks that token: only accounts listed in `public.admins` can delete check-ins or change
+  departments and teams, so knowing the admin page's address doesn't let anyone in. The admin list
+  can only be changed from the Supabase dashboard. The admin session ends when the tab is closed.
 - **Limits:** a check-in is capped at about 64 KB and 25 tools. There is no login, so anyone with
   the link can submit. That's expected for this assignment.
 

@@ -198,6 +198,9 @@ td a { color: var(--accent); }
 .empty { text-align: center; padding: 40px 20px; color: var(--muted); background: var(--surface); border: 1.5px dashed var(--hair); border-radius: var(--r); display: grid; gap: 8px; justify-items: center; }
 .empty h3 { color: var(--fg); }
 .banner { padding: 11px 14px; border-radius: var(--r-sm); background: var(--accent-soft); color: var(--fg); font-size: 0.9rem; }
+.foot { text-align: center; font-size: 0.82rem; }
+.foot a { color: var(--muted); }
+.foot a:hover { color: var(--fg); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 @media (prefers-reduced-motion: no-preference) { .btn, .seg button, .star, .add-tool { transition: background-color .15s, color .15s, box-shadow .15s; } }
 </style>
@@ -339,6 +342,7 @@ td a { color: var(--accent); }
       <div id="results"></div>
     </div>
   </section>
+  <p class="foot"><a href="admin.html">Admin</a></p>
 </div>
 
 <script src="config.js"></script>
@@ -349,8 +353,9 @@ td a { color: var(--accent); }
   const $ = (id) => document.getElementById(id);
   const COLL = "checkins";
   const TOOL_TYPES = ["AI tool", "Emerging technology", "Prototype", "Other"];
-  // Sample company structure (fictional): department -> teams.
-  const ORG = {
+  // Sample company structure (fictional): department -> teams. This is the fallback; the live list
+  // is loaded from the database at startup (admins edit it on admin.html).
+  let ORG = {
     "Executive Office": ["Leadership", "Strategy", "Chief of Staff"],
     "Engineering": ["Platform", "Product Engineering", "Data & AI", "Quality Assurance"],
     "Product & Design": ["Product Management", "UX Design", "User Research"],
@@ -364,7 +369,7 @@ td a { color: var(--accent); }
     "People (HR)": ["Recruiting", "People Operations", "Learning & Development"],
     "Legal & Compliance": ["Legal", "Compliance", "Privacy"],
   };
-  const DEPTS = Object.keys(ORG);
+  let DEPTS = Object.keys(ORG);
   const deptForTeam = (t) => DEPTS.find((d) => ORG[d].includes(t)) || "";
   const deptOf = (e) => e.department || deptForTeam(e.team) || "";
   const orgLabel = (e) => `${deptOf(e) || "Unassigned"} · ${e.team || "No team"}`;
@@ -807,6 +812,14 @@ td a { color: var(--accent); }
     }
     if (!db) { banner("The database isn't connected yet. Add the Supabase URL and key to config.js."); loaded = true; render(); return; }
     if (canWrite === false || !uid) { $("submit").disabled = true; $("form-msg").textContent = "You can browse the board but not submit."; }
+    try {
+      const org = await Promise.race([window.checkinOrg ? window.checkinOrg() : null, new Promise((r) => setTimeout(() => r(null), 6000))]);
+      if (org) {
+        ORG = org; DEPTS = Object.keys(org);
+        const d = $("f-dept").value, t = $("f-team").value, known = DEPTS.includes(d);
+        setOrg(known ? d : "", known && ORG[d].includes(t) ? t : "");
+      }
+    } catch {}
     timer = setTimeout(() => banner("The shared database hasn't answered yet. Entries will appear as soon as it does."), 10000);
     db.collection(COLL).limit(1000).onSnapshot(onData, () => { clearTimeout(timer); loaded = true; banner("Lost the connection to the shared database. Reload the page to reconnect."); render(); });
   })();

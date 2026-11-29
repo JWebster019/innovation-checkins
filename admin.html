@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Check-ins Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@600;700;800&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Admin page for Innovation Check-ins. Same look as the main app (index.html).
+   Signed out: one sign-in card. Signed in as an admin: two tabs, "Check-ins" (search, select,
+   delete) and "Departments & teams" (add or remove the lists the check-in form offers). */
+:root {
+  --bg: #f3f4f7; --surface: #ffffff; --sunk: #e8eaf0; --fg: #161a24; --muted: #555c70;
+  --border: #82889c; --hair: #dcdfe7; --accent: #0d6b5e; --accent-ink: #ffffff; --accent-soft: #dcefeb;
+  --bad: #b3261e; --bad-soft: #fbe7e5; --good: #1b6e3c;
+  --shadow: 0 1px 2px rgb(20 24 40 / 0.06), 0 4px 16px rgb(20 24 40 / 0.05);
+  --font-display: "Schibsted Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --r: 12px; --r-sm: 8px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #11141b; --surface: #191d27; --sunk: #232836; --fg: #e9ebf2; --muted: #a2a8bb;
+    --border: #6b7187; --hair: #2c3140; --accent: #52c7b2; --accent-ink: #062a24; --accent-soft: #173a35;
+    --bad: #f2867d; --bad-soft: #3a1f1f; --good: #6fd39a; --shadow: 0 1px 2px rgb(0 0 0 / 0.3); color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #11141b; --surface: #191d27; --sunk: #232836; --fg: #e9ebf2; --muted: #a2a8bb;
+  --border: #6b7187; --hair: #2c3140; --accent: #52c7b2; --accent-ink: #062a24; --accent-soft: #173a35;
+  --bad: #f2867d; --bad-soft: #3a1f1f; --good: #6fd39a; --shadow: 0 1px 2px rgb(0 0 0 / 0.3); color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.55;
+  padding: 28px max(16px, env(safe-area-inset-right, 0px)) 72px max(16px, env(safe-area-inset-left, 0px));
+}
+.wrap { max-width: 900px; margin: 0 auto; display: grid; gap: 22px; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; letter-spacing: -0.01em; }
+h1 { font-size: 1.85rem; font-weight: 800; }
+h2 { font-size: 1.25rem; font-weight: 700; }
+h3 { font-size: 1.05rem; font-weight: 700; }
+p { margin: 0; }
+a { color: var(--accent); }
+.muted { color: var(--muted); }
+.mono { font-family: var(--font-mono); }
+:is(button, input, select, a):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 14px; }
+.top .sub { color: var(--muted); max-width: 58ch; margin-top: 4px; }
+.eyebrow { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent); font-weight: 700; }
+.account { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: flex-end; font-size: 0.86rem; color: var(--muted); }
+@media (max-width: 560px) { .account { justify-content: flex-start; } }
+
+.card { background: var(--surface); border: 1px solid var(--hair); border-radius: var(--r); padding: 22px; display: grid; gap: 16px; min-width: 0; box-shadow: var(--shadow); }
+.signin { max-width: 420px; width: 100%; justify-self: center; }
+.field { display: grid; gap: 6px; min-width: 0; }
+.field > label { font-weight: 600; font-size: 0.88rem; }
+input, select {
+  font: 400 0.95rem var(--font-body); color: var(--fg); background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--r-sm); padding: 10px 12px; width: 100%; min-width: 0;
+}
+input::placeholder { color: var(--muted); opacity: 0.8; }
+.lock { display: flex; gap: 10px; align-items: flex-start; font-size: 0.84rem; color: var(--muted); background: var(--bg); border-radius: var(--r-sm); padding: 10px 12px; }
+.lock svg { flex: none; width: 18px; height: 18px; margin-top: 2px; color: var(--accent); }
+
+.btn { font: 600 0.9rem var(--font-body); border-radius: var(--r-sm); padding: 10px 16px; cursor: pointer; border: 1px solid var(--border); background: var(--surface); color: var(--fg); display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
+.btn:hover { background: var(--sunk); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn.ghost { background: transparent; border-color: transparent; color: var(--muted); padding: 6px 10px; }
+.btn.ghost:hover { background: var(--sunk); color: var(--fg); }
+.btn.danger { color: var(--bad); border-color: var(--bad); }
+.btn.danger:hover, .btn.danger[data-armed] { background: var(--bad); color: var(--surface); }
+.btn.small { padding: 6px 12px; font-size: 0.84rem; }
+.btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.btn:disabled:hover { background: var(--surface); color: inherit; }
+.note { font-size: 0.88rem; color: var(--muted); }
+.note.err { color: var(--bad); font-weight: 500; }
+.note.ok { color: var(--good); font-weight: 500; }
+.note:empty { display: none; }
+
+.seg { justify-self: start; display: inline-flex; gap: 4px; background: var(--sunk); padding: 4px; border-radius: 10px; max-width: 100%; flex-wrap: wrap; }
+.seg button { border: 0; background: transparent; color: var(--muted); font: 600 0.9rem var(--font-body); padding: 8px 16px; border-radius: 7px; cursor: pointer; }
+.seg button[aria-selected="true"] { background: var(--surface); color: var(--fg); box-shadow: var(--shadow); }
+.seg button:hover:not([aria-selected="true"]) { color: var(--fg); }
+
+.bar { background: var(--surface); border: 1px solid var(--hair); border-radius: var(--r); padding: 16px; display: grid; gap: 14px; min-width: 0; }
+.filters { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 12px; align-items: end; }
+@media (max-width: 560px) { .filters { grid-template-columns: 1fr; } }
+.bar-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+.bar-row .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--hair); border-radius: var(--r); }
+table { border-collapse: collapse; width: 100%; min-width: 640px; font-size: 0.88rem; }
+th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--hair); vertical-align: top; }
+th { background: var(--sunk); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; }
+tbody tr:hover { background: var(--bg); }
+tbody tr.sel { background: var(--accent-soft); }
+td.num, td.mono { font-family: var(--font-mono); font-size: 0.82rem; white-space: nowrap; }
+td.cb, th.cb { width: 42px; padding-right: 0; }
+input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent); margin: 0; padding: 0; cursor: pointer; }
+.chip { display: inline-block; font-size: 0.72rem; font-weight: 600; padding: 1px 8px; border-radius: 99px; background: var(--sunk); color: var(--muted); margin-left: 6px; }
+.empty { text-align: center; padding: 36px 20px; color: var(--muted); background: var(--surface); border: 1.5px dashed var(--hair); border-radius: var(--r); }
+
+.add-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.add-row input { flex: 1 1 200px; width: auto; }
+.depts { display: grid; gap: 12px; }
+.dept { background: var(--surface); border: 1px solid var(--hair); border-radius: var(--r); padding: 16px 18px; display: grid; gap: 12px; min-width: 0; }
+.dept-head { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; }
+.dept-head .count { font-size: 0.82rem; color: var(--muted); font-weight: 400; margin-left: 8px; font-family: var(--font-body); }
+.teams { display: flex; flex-wrap: wrap; gap: 8px; }
+.team { display: inline-flex; align-items: center; gap: 2px; background: var(--bg); border: 1px solid var(--hair); border-radius: 99px; padding: 3px 4px 3px 12px; font-size: 0.88rem; }
+.team button { border: 0; background: none; color: var(--muted); cursor: pointer; border-radius: 99px; padding: 2px 8px; font: 600 0.8rem var(--font-body); line-height: 1.4; }
+.team button:hover { background: var(--bad-soft); color: var(--bad); }
+.team button[data-armed] { background: var(--bad); color: var(--surface); }
+.dept .add-row input { padding: 7px 10px; font-size: 0.88rem; }
+.foot { text-align: center; font-size: 0.82rem; }
+.foot a { color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <p class="eyebrow">Admin</p>
+      <h1>Innovation Check-ins</h1>
+      <p class="sub">Delete check-ins and manage the departments and teams people pick from on the form.</p>
+    </div>
+    <div class="account" id="account" hidden>
+      <span>Signed in as <b id="who"></b></span>
+      <button type="button" class="btn small" id="signout">Sign out</button>
+    </div>
+  </header>
+
+  <p class="note err" id="config-msg" hidden>This page isn't connected to the database yet. Add the Supabase URL and key to config.js.</p>
+
+  <!-- Signed out -->
+  <form class="card signin" id="signin" hidden novalidate>
+    <h2>Admin sign-in</h2>
+    <div class="field"><label for="email">Email</label><input id="email" type="email" autocomplete="username" required></div>
+    <div class="field"><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required></div>
+    <button class="btn primary" id="signin-btn" type="submit">Sign in</button>
+    <p class="note err" id="signin-msg" role="alert"></p>
+    <p class="lock"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+      <span>Sign-in is handled by Supabase Auth over HTTPS. Passwords are stored only as salted bcrypt hashes, and the database checks your signed session token on every change.</span></p>
+  </form>
+
+  <!-- Signed in, but not an admin -->
+  <div class="card signin" id="denied" hidden>
+    <h2>Not an admin account</h2>
+    <p class="muted" id="denied-msg">This account can sign in, but it isn't on the admin list, so it can't change anything here.</p>
+  </div>
+
+  <!-- Admin -->
+  <main id="admin" hidden style="display:grid; gap:18px">
+    <div class="seg" role="tablist" aria-label="Admin sections">
+      <button role="tab" id="tab-checkins" aria-controls="panel-checkins" aria-selected="true">Check-ins</button>
+      <button role="tab" id="tab-org" aria-controls="panel-org" aria-selected="false" tabindex="-1">Departments &amp; teams</button>
+    </div>
+
+    <section id="panel-checkins" role="tabpanel" aria-labelledby="tab-checkins" style="display:grid; gap:14px">
+      <div class="bar">
+        <div class="filters">
+          <div class="field"><label for="q">Search</label><input id="q" type="search" placeholder="Name, department or team"></div>
+          <div class="field"><label for="wk">Week</label><select id="wk"><option value="">All weeks</option></select></div>
+        </div>
+        <div class="bar-row">
+          <span class="note" id="sel-count" role="status" aria-live="polite"></span>
+          <div class="actions">
+            <button type="button" class="btn small" id="sel-samples" hidden></button>
+            <button type="button" class="btn small ghost" id="sel-clear" hidden>Clear selection</button>
+            <button type="button" class="btn small danger" id="del" disabled>Delete selected</button>
+          </div>
+        </div>
+        <p class="note" id="del-msg" role="status" aria-live="polite"></p>
+      </div>
+      <div id="ci-list"></div>
+    </section>
+
+    <section id="panel-org" role="tabpanel" aria-labelledby="tab-org" hidden style="display:grid; gap:14px">
+      <form class="bar" id="add-dept" novalidate>
+        <div class="field"><label for="new-dept">Add a department</label>
+          <div class="add-row"><input id="new-dept" maxlength="80" placeholder="e.g. Research"><button class="btn primary" type="submit">Add department</button></div>
+        </div>
+        <p class="note" id="org-msg" role="status" aria-live="polite"></p>
+        <p class="note">Changes show up on the check-in form the next time someone opens it. Check-ins already saved keep the department and team they were saved with.</p>
+      </form>
+      <div class="depts" id="depts"></div>
+    </section>
+  </main>
+
+  <p class="foot"><a href="./">Back to the check-in app</a></p>
+</div>
+
+<script src="config.js"></script>
+<script src="supabase.js"></script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  function h(tag, attrs = {}, ...kids) {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (v == null || v === false) continue;
+      if (k === "class") el.className = v;
+      else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+      else el.setAttribute(k, v === true ? "" : v);
+    }
+    for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid instanceof Node ? kid : String(kid));
+    return el;
+  }
+  const show = (id) => { for (const v of ["signin", "denied", "admin"]) $(v).hidden = v !== id; $("account").hidden = id === "signin"; };
+  const msg = (el, text, kind = "") => { el.className = "note" + (kind ? " " + kind : ""); el.textContent = text; };
+  const clean = (s) => String(s || "").replace(/\s+/g, " ").trim();
+  const plural = (n, one, many = one + "s") => `${n} ${n === 1 ? one : many}`;
+  const parseYmd = (s) => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+  function isoWeek(d) { const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); const day = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - day); const y0 = new Date(Date.UTC(t.getUTCFullYear(), 0, 1)); return Math.ceil(((t - y0) / 86400000 + 1) / 7); }
+  function weekRange(s) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(s || "")) return s || "";
+    const a = parseYmd(s), b = new Date(a); b.setDate(b.getDate() + 6);
+    const f = (d) => d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+    return `Week ${isoWeek(a)} · ${f(a)}–${a.getMonth() === b.getMonth() ? b.getDate() : f(b)}, ${b.getFullYear()}`;
+  }
+  function friendly(error) {
+    const m = (error && error.message) || String(error);
+    if (error && error.code === "23505") return "That name already exists.";
+    if (error && error.code === "23514") return "Names must be 1 to 80 characters.";
+    if (/admins only|row-level security|permission denied/i.test(m)) return "This account isn't allowed to do that.";
+    if (/JWT|session/i.test(m)) return "Your session expired. Sign in again.";
+    return m;
+  }
+
+  // Two-step confirm for anything destructive: first click arms the button, second click runs it.
+  function confirmClick(btn, armedText, run) {
+    const original = btn.textContent;
+    let timer;
+    btn.addEventListener("click", async () => {
+      if (!btn.hasAttribute("data-armed")) {
+        btn.setAttribute("data-armed", ""); btn.textContent = typeof armedText === "function" ? armedText() : armedText;
+        timer = setTimeout(() => { btn.removeAttribute("data-armed"); btn.textContent = original; }, 5000);
+        return;
+      }
+      clearTimeout(timer); btn.removeAttribute("data-armed"); btn.textContent = original;
+      await run();
+    });
+  }
+
+  const cfg = window.CHECKIN_CONFIG || {};
+  const ready = cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY && !/YOUR_/.test(cfg.SUPABASE_URL + cfg.SUPABASE_ANON_KEY);
+  if (!ready || !window.supabase) { $("config-msg").hidden = false; return; }
+  // The admin session lives in sessionStorage: it ends when this tab closes, and it never mixes
+  // with the main app's anonymous connection.
+  const sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, {
+    auth: { storage: window.sessionStorage, storageKey: "ci-admin-auth", persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
+  });
+
+  // ---------- sign in / out ----------
+  $("signin").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const email = $("email").value.trim(), password = $("password").value;
+    if (!email || !password) { msg($("signin-msg"), "Enter your email and password.", "err"); (email ? $("password") : $("email")).focus(); return; }
+    $("signin-btn").disabled = true; $("signin-btn").textContent = "Signing in…"; msg($("signin-msg"), "");
+    const { data, error } = await sb.auth.signInWithPassword({ email, password });
+    $("signin-btn").disabled = false; $("signin-btn").textContent = "Sign in"; $("password").value = "";
+    if (error) { msg($("signin-msg"), /invalid/i.test(error.message) ? "That email and password don't match an account." : error.message, "err"); $("password").focus(); return; }
+    await enter(data.session);
+  });
+  $("signout").addEventListener("click", async () => { await sb.auth.signOut(); signedOut(); });
+  function signedOut() { show("signin"); $("who").textContent = ""; entries = []; org = []; $("email").focus(); }
+
+  async function enter(session) {
+    $("who").textContent = session.user.email || "admin";
+    const { data: isAdmin, error } = await sb.rpc("is_admin");
+    if (error) { show("denied"); $("denied-msg").textContent = "Couldn't check admin access (" + error.message + "). Has supabase/admin.sql been run?"; return; }
+    if (!isAdmin) { show("denied"); return; }
+    show("admin");
+    await Promise.all([loadCheckins(), loadOrg()]);
+  }
+
+  // ---------- tabs ----------
+  const tabs = [$("tab-checkins"), $("tab-org")];
+  function selectTab(t) {
+    for (const x of tabs) { const on = x === t; x.setAttribute("aria-selected", on); x.tabIndex = on ? 0 : -1; $(x.getAttribute("aria-controls")).hidden = !on; }
+    try { sessionStorage.setItem("ci-admin-tab", t.id); } catch {}
+  }
+  tabs.forEach((t, i) => {
+    t.addEventListener("click", () => selectTab(t));
+    t.addEventListener("keydown", (e) => { if (e.key === "ArrowRight" || e.key === "ArrowLeft") { const n = tabs[(i + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length]; selectTab(n); n.focus(); } });
+  });
+  try { const t = sessionStorage.getItem("ci-admin-tab"); if (t && $(t)) selectTab($(t)); } catch {}
+
+  // ---------- check-ins ----------
+  let entries = [];
+  const selected = new Set();
+  async function loadCheckins() {
+    $("ci-list").replaceChildren(h("div", { class: "empty" }, "Loading check-ins…"));
+    const { data, error } = await sb.from("checkins").select("id,data,updated_at").order("updated_at", { ascending: false }).limit(1000);
+    if (error) { $("ci-list").replaceChildren(h("div", { class: "empty" }, "Couldn't load check-ins: " + error.message)); return; }
+    entries = data.map((r) => ({ id: r.id, updated: r.updated_at, ...(r.data || {}) }))
+      .sort((a, b) => String(b.weekOf || "").localeCompare(String(a.weekOf || "")) || String(a.name || "").localeCompare(String(b.name || "")));
+    for (const id of [...selected]) if (!entries.some((e) => e.id === id)) selected.delete(id);
+    const weeks = [...new Set(entries.map((e) => e.weekOf).filter(Boolean))].sort().reverse();
+    const cur = $("wk").value;
+    $("wk").replaceChildren(h("option", { value: "" }, "All weeks"), ...weeks.map((w) => h("option", { value: w }, weekRange(w))));
+    $("wk").value = weeks.includes(cur) ? cur : "";
+    renderCheckins();
+  }
+  const isSample = (e) => /_sample-/.test(e.id);
+  function visible() {
+    const q = $("q").value.trim().toLowerCase(), wk = $("wk").value;
+    return entries.filter((e) => (!wk || e.weekOf === wk) && (!q || [e.name, e.department, e.team].some((v) => String(v || "").toLowerCase().includes(q))));
+  }
+  function renderCheckins() {
+    const list = visible();
+    const samples = entries.filter(isSample);
+    $("sel-samples").hidden = !samples.length;
+    $("sel-samples").textContent = `Select sample entries (${samples.length})`;
+    $("sel-clear").hidden = !selected.size;
+    $("del").disabled = !selected.size;
+    $("del").textContent = selected.size ? `Delete ${plural(selected.size, "check-in")}` : "Delete selected";
+    $("sel-count").textContent = `${plural(list.length, "check-in")} shown` + (selected.size ? ` · ${selected.size} selected` : "");
+    if (!entries.length) { $("ci-list").replaceChildren(h("div", { class: "empty" }, "No check-ins yet.")); return; }
+    if (!list.length) { $("ci-list").replaceChildren(h("div", { class: "empty" }, "No check-ins match these filters.")); return; }
+    const all = list.every((e) => selected.has(e.id));
+    const head = h("input", { type: "checkbox", "aria-label": "Select all shown check-ins", onchange: (ev) => { list.forEach((e) => ev.target.checked ? selected.add(e.id) : selected.delete(e.id)); renderCheckins(); } });
+    head.checked = all; head.indeterminate = !all && list.some((e) => selected.has(e.id));
+    const rows = list.map((e) => {
+      const cb = h("input", { type: "checkbox", "aria-label": `Select ${e.name || "check-in"}, ${weekRange(e.weekOf)}`, onchange: (ev) => { ev.target.checked ? selected.add(e.id) : selected.delete(e.id); renderCheckins(); } });
+      cb.checked = selected.has(e.id);
+      return h("tr", { class: selected.has(e.id) ? "sel" : null },
+        h("td", { class: "cb" }, cb),
+        h("td", { class: "mono" }, weekRange(e.weekOf)),
+        h("td", {}, e.name || "(no name)", isSample(e) ? h("span", { class: "chip" }, "Sample") : null),
+        h("td", {}, [e.department || "Unassigned", e.team].filter(Boolean).join(" · ")),
+        h("td", { class: "num" }, Array.isArray(e.tools) ? e.tools.length : 0),
+        h("td", { class: "num" }, e.updated ? new Date(e.updated).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) : ""));
+    });
+    $("ci-list").replaceChildren(h("div", { class: "table-wrap" }, h("table", {},
+      h("thead", {}, h("tr", {}, h("th", { class: "cb" }, head), h("th", {}, "Week"), h("th", {}, "Name"), h("th", {}, "Department · team"), h("th", {}, "Tools"), h("th", {}, "Updated"))),
+      h("tbody", {}, rows))));
+  }
+  $("q").addEventListener("input", renderCheckins);
+  $("wk").addEventListener("change", renderCheckins);
+  $("sel-samples").addEventListener("click", () => { entries.filter(isSample).forEach((e) => selected.add(e.id)); renderCheckins(); });
+  $("sel-clear").addEventListener("click", () => { selected.clear(); renderCheckins(); });
+  confirmClick($("del"), () => `Click again to delete ${plural(selected.size, "check-in")}`, async () => {
+    const ids = [...selected];
+    if (!ids.length) return;
+    $("del").disabled = true; msg($("del-msg"), "Deleting…");
+    const { data, error } = await sb.rpc("admin_delete_checkins", { p_ids: ids });
+    if (error) { msg($("del-msg"), "Nothing was deleted: " + friendly(error), "err"); $("del").disabled = false; return; }
+    selected.clear();
+    msg($("del-msg"), `Deleted ${plural(data, "check-in")}.`, "ok");
+    await loadCheckins();
+  });
+
+  // ---------- departments & teams ----------
+  let org = [];   // [{ name, sort, teams: [{ name, sort }] }]
+  async function loadOrg() {
+    const [d, t] = await Promise.all([
+      sb.from("departments").select("name,sort").order("sort").order("name"),
+      sb.from("teams").select("department,name,sort").order("sort").order("name"),
+    ]);
+    if (d.error || t.error) { $("depts").replaceChildren(h("div", { class: "empty" }, "Couldn't load departments: " + friendly(d.error || t.error))); return; }
+    org = d.data.map((r) => ({ ...r, teams: t.data.filter((x) => x.department === r.name) }));
+    renderOrg();
+  }
+  const nextSort = (rows) => rows.reduce((m, r) => Math.max(m, r.sort || 0), 0) + 1;
+  async function change(promise, okText) {
+    const { error } = await promise;
+    if (error) { msg($("org-msg"), friendly(error), "err"); return false; }
+    msg($("org-msg"), okText, "ok");
+    await loadOrg();
+    return true;
+  }
+  $("add-dept").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const name = clean($("new-dept").value);
+    if (!name) { msg($("org-msg"), "Type a department name first.", "err"); $("new-dept").focus(); return; }
+    if (org.some((d) => d.name.toLowerCase() === name.toLowerCase())) { msg($("org-msg"), `"${name}" is already a department.`, "err"); return; }
+    if (await change(sb.from("departments").insert({ name, sort: nextSort(org) }), `Added the ${name} department. Add its teams below.`)) {
+      $("new-dept").value = "";
+      document.querySelector(`[data-dept="${CSS.escape(name)}"] input`)?.focus();
+    }
+  });
+  function renderOrg() {
+    if (!org.length) { $("depts").replaceChildren(h("div", { class: "empty" }, "No departments yet. Add the first one above.")); return; }
+    $("depts").replaceChildren(...org.map((d) => {
+      const input = h("input", { maxlength: "80", placeholder: "New team", "aria-label": `New team in ${d.name}` });
+      const removeDept = h("button", { type: "button", class: "btn small danger" }, "Remove department");
+      confirmClick(removeDept, d.teams.length ? `Remove it and its ${plural(d.teams.length, "team")}?` : "Click again to remove",
+        () => change(sb.from("departments").delete().eq("name", d.name), `Removed the ${d.name} department.`));
+      const chips = d.teams.map((t) => {
+        const x = h("button", { type: "button", "aria-label": `Remove ${t.name} from ${d.name}`, title: "Remove team" }, "✕");
+        confirmClick(x, "Remove?", () => change(sb.from("teams").delete().eq("department", d.name).eq("name", t.name), `Removed ${t.name} from ${d.name}.`));
+        return h("span", { class: "team" }, t.name, x);
+      });
+      const form = h("form", { class: "add-row", novalidate: true, onsubmit: async (ev) => {
+        ev.preventDefault();
+        const name = clean(input.value);
+        if (!name) { msg($("org-msg"), `Type a team name for ${d.name} first.`, "err"); input.focus(); return; }
+        if (d.teams.some((t) => t.name.toLowerCase() === name.toLowerCase())) { msg($("org-msg"), `${d.name} already has a ${name} team.`, "err"); return; }
+        if (await change(sb.from("teams").insert({ department: d.name, name, sort: nextSort(d.teams) }), `Added ${name} to ${d.name}.`))
+          document.querySelector(`[data-dept="${CSS.escape(d.name)}"] input`)?.focus();
+      } }, input, h("button", { class: "btn small", type: "submit" }, "Add team"));
+      return h("div", { class: "dept", "data-dept": d.name },
+        h("div", { class: "dept-head" }, h("h3", {}, d.name, h("span", { class: "count" }, plural(d.teams.length, "team"))), removeDept),
+        d.teams.length ? h("div", { class: "teams" }, chips) : h("p", { class: "note" }, "No teams yet. People can't pick this department until it has at least one team."),
+        form);
+    }));
+  }
+
+  // ---------- start ----------
+  sb.auth.onAuthStateChange((event) => { if (event === "SIGNED_OUT") signedOut(); });
+  sb.auth.getSession().then(({ data }) => { if (data.session) enter(data.session); else signedOut(); });
+})();
+</script>
+</body>
+</html>
