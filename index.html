@@ -1,0 +1,811 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Innovation Check-ins</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@600;700;800&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one working column (max 900px). Top bar with app name and the current ISO reporting week,
+   a segmented switch between "Check in" and "Team board", then either a three-part form or the board
+   (summary figures, filter bar, results as cards / sortable table / tools table). */
+:root {
+  --bg: #f3f4f7;
+  --surface: #ffffff;
+  --sunk: #e8eaf0;
+  --fg: #161a24;
+  --muted: #555c70;
+  --border: #82889c;      /* control borders: 3:1 against bg and surface */
+  --hair: #dcdfe7;        /* decorative dividers only */
+  --accent: #0d6b5e;
+  --accent-ink: #ffffff;
+  --accent-soft: #dcefeb;
+  --star: #b7790a;
+  --star-off: #8a90a3;
+  --bad: #b3261e;
+  --bad-soft: #fbe7e5;
+  --good: #1b6e3c;
+  --shadow: 0 1px 2px rgb(20 24 40 / 0.06), 0 4px 16px rgb(20 24 40 / 0.05);
+  --font-display: "Schibsted Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --r: 12px;
+  --r-sm: 8px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #11141b; --surface: #191d27; --sunk: #232836; --fg: #e9ebf2; --muted: #a2a8bb;
+    --border: #6b7187; --hair: #2c3140; --accent: #52c7b2; --accent-ink: #062a24; --accent-soft: #173a35;
+    --star: #f1b53c; --star-off: #6b7187; --bad: #f2867d; --bad-soft: #3a1f1f; --good: #6fd39a;
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.3); color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #11141b; --surface: #191d27; --sunk: #232836; --fg: #e9ebf2; --muted: #a2a8bb;
+  --border: #6b7187; --hair: #2c3140; --accent: #52c7b2; --accent-ink: #062a24; --accent-soft: #173a35;
+  --star: #f1b53c; --star-off: #6b7187; --bad: #f2867d; --bad-soft: #3a1f1f; --good: #6fd39a;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.3); color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 72px;
+}
+.wrap { max-width: 900px; margin: 0 auto; display: grid; gap: 22px; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; letter-spacing: -0.01em; }
+h1 { font-size: 1.85rem; font-weight: 800; }
+h2 { font-size: 1.25rem; font-weight: 700; }
+h3 { font-size: 1.05rem; font-weight: 700; }
+p { margin: 0; }
+.muted { color: var(--muted); }
+.mono { font-family: var(--font-mono); }
+
+/* Top bar */
+.top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 14px; }
+.top .sub { color: var(--muted); max-width: 58ch; margin-top: 4px; }
+.weekbadge { display: grid; gap: 2px; text-align: right; }
+.weekbadge .k { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 600; }
+.weekbadge .v { font-family: var(--font-mono); font-size: 0.9rem; font-weight: 500; }
+.who { font-size: 0.82rem; color: var(--muted); }
+@media (max-width: 560px) { .weekbadge { text-align: left; } }
+
+/* Segmented controls */
+.seg { justify-self: start; display: inline-flex; gap: 4px; background: var(--sunk); padding: 4px; border-radius: 10px; max-width: 100%; flex-wrap: wrap; }
+.seg button { border: 0; background: transparent; color: var(--muted); font: 600 0.9rem var(--font-body); padding: 8px 16px; border-radius: 7px; cursor: pointer; }
+.seg button[aria-selected="true"], .seg button[aria-pressed="true"] { background: var(--surface); color: var(--fg); box-shadow: var(--shadow); }
+.seg button:hover:not([aria-selected="true"]):not([aria-pressed="true"]) { color: var(--fg); }
+:is(button, input, textarea, select, a, summary):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Form */
+.form { display: grid; gap: 16px; }
+.part { background: var(--surface); border: 1px solid var(--hair); border-radius: var(--r); padding: 22px; display: grid; gap: 18px; min-width: 0; box-shadow: var(--shadow); }
+.part-head { display: flex; gap: 14px; align-items: baseline; }
+.part-head .n { font-family: var(--font-mono); font-size: 0.8rem; color: var(--accent); font-weight: 500; min-width: 2ch; }
+.part-head p { color: var(--muted); font-size: 0.9rem; margin-top: 2px; }
+.req-note { font-size: 0.88rem; color: var(--muted); }
+.req-note b { color: var(--bad); }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; }
+.field { display: grid; gap: 6px; min-width: 0; align-content: start; }
+.field > label, .field > .lbl { font-weight: 600; font-size: 0.88rem; }
+.field .req { color: var(--bad); margin-left: 2px; }
+.field .opt { font-weight: 400; color: var(--muted); }
+.field .help { font-size: 0.82rem; color: var(--muted); }
+.field .err { font-size: 0.84rem; color: var(--bad); font-weight: 500; }
+.field .err:empty { display: none; }
+input, textarea, select {
+  font: 400 0.95rem var(--font-body); color: var(--fg); background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--r-sm); padding: 10px 12px; width: 100%; min-width: 0;
+}
+input::placeholder, textarea::placeholder { color: var(--muted); opacity: 0.8; }
+textarea { min-height: 96px; resize: vertical; }
+select:disabled { opacity: 0.6; cursor: not-allowed; }
+[aria-invalid="true"] { border-color: var(--bad); box-shadow: 0 0 0 1px var(--bad); }
+
+.tools { display: grid; gap: 12px; }
+.tool-card { border: 1px solid var(--hair); border-radius: 10px; padding: 16px; display: grid; gap: 14px; background: var(--bg); }
+.tool-card .head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.tool-card .head .t { font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.add-tool { border: 1.5px dashed var(--border); background: transparent; color: var(--accent); border-radius: 10px; padding: 14px; font: 600 0.92rem var(--font-body); cursor: pointer; text-align: center; }
+.add-tool:hover { background: var(--accent-soft); }
+
+.stars { display: inline-flex; gap: 2px; align-items: center; }
+.star { border: 0; background: none; cursor: pointer; padding: 3px; line-height: 0; color: var(--star-off); border-radius: 4px; }
+.star svg { width: 24px; height: 24px; display: block; }
+.star.on { color: var(--star); }
+.star svg { fill: transparent; }  /* fill is inherited into the <use> copy of the star */
+.star.on svg { fill: currentColor; }
+.rating-text { font-size: 0.84rem; color: var(--muted); margin-left: 8px; min-width: 9ch; }
+
+.btn { font: 600 0.9rem var(--font-body); border-radius: var(--r-sm); padding: 10px 16px; cursor: pointer; border: 1px solid var(--border); background: var(--surface); color: var(--fg); display: inline-flex; align-items: center; gap: 6px; }
+.btn:hover { background: var(--sunk); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); padding: 12px 22px; font-size: 0.95rem; }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn.ghost { background: transparent; border-color: transparent; color: var(--muted); padding: 6px 10px; }
+.btn.ghost:hover { background: var(--sunk); color: var(--fg); }
+.btn.danger { color: var(--bad); }
+.btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.form-foot { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+.note { font-size: 0.88rem; color: var(--muted); }
+.note.err { color: var(--bad); font-weight: 500; }
+.note.ok { color: var(--good); }
+
+.done { background: var(--surface); border: 1px solid var(--hair); border-radius: var(--r); padding: 28px 22px; display: grid; gap: 14px; justify-items: start; box-shadow: var(--shadow); }
+.done .tick { width: 44px; height: 44px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; }
+.done .tick svg { width: 24px; height: 24px; }
+
+/* Board */
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.stat { background: var(--surface); border: 1px solid var(--hair); border-radius: var(--r); padding: 14px 16px; display: grid; gap: 2px; align-content: start; min-width: 0; }
+.stat b { font: 700 1.6rem var(--font-display); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.stat b.small { font-size: 1.1rem; line-height: 1.3; padding-block: 4px; }
+.stat span { font-size: 0.8rem; color: var(--muted); }
+
+.bar { background: var(--surface); border: 1px solid var(--hair); border-radius: var(--r); padding: 16px; display: grid; gap: 14px; min-width: 0; }
+.filters { display: grid; grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr)); gap: 12px; align-items: end; }
+@media (max-width: 720px) { .filters { grid-template-columns: 1fr 1fr; } .filters .search { grid-column: 1 / -1; } }
+.checks { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; }
+.check { display: inline-flex; gap: 8px; align-items: center; font-size: 0.9rem; cursor: pointer; }
+.check input { width: 18px; height: 18px; accent-color: var(--accent); margin: 0; }
+.bar-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+
+.menu { position: relative; }
+.menu-list { position: absolute; right: 0; top: calc(100% + 6px); z-index: 5; background: var(--surface); border: 1px solid var(--hair); border-radius: 10px; box-shadow: 0 8px 28px rgb(0 0 0 / 0.16); padding: 6px; display: grid; min-width: 230px; }
+.menu-list button { border: 0; background: none; text-align: left; padding: 9px 12px; border-radius: 6px; font: 500 0.9rem var(--font-body); color: var(--fg); cursor: pointer; display: grid; gap: 1px; }
+.menu-list button small { color: var(--muted); font-weight: 400; font-size: 0.8rem; }
+.menu-list button:hover, .menu-list button:focus-visible { background: var(--sunk); }
+@media (max-width: 560px) { .menu-list { right: auto; left: 0; } }
+
+.entries { display: grid; gap: 14px; }
+.entry { background: var(--surface); border: 1px solid var(--hair); border-radius: var(--r); padding: 20px; display: grid; gap: 16px; min-width: 0; box-shadow: var(--shadow); }
+.entry-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 12px; align-items: flex-start; }
+.meta { font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
+.chip { display: inline-block; font-size: 0.74rem; font-weight: 600; padding: 2px 9px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); white-space: nowrap; }
+.chip.bad { background: var(--bad-soft); color: var(--bad); }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; }
+.block { display: grid; gap: 4px; min-width: 0; align-content: start; }
+.block.blocker { border-left: 3px solid var(--bad); padding-left: 10px; }
+.label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 600; display: flex; gap: 8px; align-items: center; }
+.txt { white-space: pre-wrap; overflow-wrap: anywhere; }
+.txt.clamp { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.more { border: 0; background: none; padding: 0; color: var(--accent); font: 600 0.84rem var(--font-body); cursor: pointer; justify-self: start; }
+.tool-row { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; padding: 12px 14px; background: var(--bg); border-radius: var(--r-sm); min-width: 0; }
+.tool-row .desc { grid-column: 1 / -1; color: var(--muted); font-size: 0.9rem; overflow-wrap: anywhere; }
+.tool-row a { color: var(--accent); font-size: 0.85rem; overflow-wrap: anywhere; grid-column: 1 / -1; }
+.rating { display: inline-flex; gap: 1px; color: var(--star); white-space: nowrap; align-items: center; }
+.rating svg { width: 15px; height: 15px; }
+.rating .off { color: var(--star-off); }
+.rating svg { fill: currentColor; }
+.rating svg.off { fill: transparent; }
+
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--hair); border-radius: var(--r); }
+.scroll-hint { display: none; font-size: 0.8rem; color: var(--muted); }
+@media (max-width: 760px) { .scroll-hint { display: block; } }
+table { border-collapse: collapse; width: 100%; min-width: 780px; font-size: 0.88rem; }
+th, td { text-align: left; padding: 11px 12px; border-bottom: 1px solid var(--hair); vertical-align: top; }
+tbody tr:hover { background: var(--bg); }
+th { background: var(--sunk); padding: 0; }
+th .sort { all: unset; box-sizing: border-box; width: 100%; display: flex; gap: 6px; align-items: center; padding: 10px 12px; cursor: pointer; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; font-family: var(--font-body); }
+th .sort:hover { color: var(--fg); }
+th .sort:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+th .arrow { font-size: 0.8rem; opacity: 0.35; }
+th[aria-sort="ascending"] .arrow, th[aria-sort="descending"] .arrow { opacity: 1; color: var(--accent); }
+th .plain { display: block; padding: 10px 12px; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; }
+td.clip { max-width: 260px; white-space: pre-wrap; overflow-wrap: anywhere; }
+td.num { font-variant-numeric: tabular-nums; white-space: nowrap; font-family: var(--font-mono); font-size: 0.82rem; }
+td a { color: var(--accent); }
+
+.empty { text-align: center; padding: 40px 20px; color: var(--muted); background: var(--surface); border: 1.5px dashed var(--hair); border-radius: var(--r); display: grid; gap: 8px; justify-items: center; }
+.empty h3 { color: var(--fg); }
+.banner { padding: 11px 14px; border-radius: var(--r-sm); background: var(--accent-soft); color: var(--fg); font-size: 0.9rem; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (prefers-reduced-motion: no-preference) { .btn, .seg button, .star, .add-tool { transition: background-color .15s, color .15s, box-shadow .15s; } }
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-star" viewBox="0 0 24 24"><path class="fill" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M12 3.2l2.7 5.5 6 .9-4.35 4.25 1 6L12 17l-5.35 2.85 1-6L3.3 9.6l6-.9z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+</svg>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Innovation Check-ins</h1>
+      <p class="sub">Weekly progress, plans and blockers, plus the AI tools, emerging tech and prototypes each person tried. Saved to a shared database, so everyone with the link sees the same board.</p>
+    </div>
+    <div class="weekbadge">
+      <span class="k">Reporting week</span>
+      <span class="v" id="cur-week"></span>
+      <span class="who" id="who"></span>
+    </div>
+  </header>
+
+  <div class="seg" role="tablist" aria-label="Sections" id="main-tabs">
+    <button role="tab" id="tab-submit" aria-selected="true" aria-controls="view-submit">Check in</button>
+    <button role="tab" id="tab-browse" aria-selected="false" aria-controls="view-browse" tabindex="-1">Team board</button>
+  </div>
+
+  <div id="banner" class="banner" hidden></div>
+
+  <!-- CHECK IN -->
+  <section id="view-submit" role="tabpanel" aria-labelledby="tab-submit">
+    <div id="done" class="done" hidden tabindex="-1">
+      <div class="tick"><svg><use href="#i-check"/></svg></div>
+      <h2 id="done-title">Check-in submitted</h2>
+      <p class="muted" id="done-text"></p>
+      <div class="actions">
+        <button type="button" class="btn primary" id="done-board">View the team board</button>
+        <button type="button" class="btn" id="done-edit">Edit this check-in</button>
+      </div>
+    </div>
+
+    <form id="form" class="form" novalidate>
+      <p class="req-note">Fields marked <b aria-hidden="true">*</b><span class="sr">with an asterisk</span> are required. One check-in per person per week; submitting again for the same week updates it.</p>
+
+      <div class="part">
+        <div class="part-head"><span class="n">01</span><div><h2 id="form-title">About you</h2><p>Remembered in this browser for next week. Edit or delete your check-ins from the same browser.</p></div></div>
+        <div class="grid2">
+          <div class="field">
+            <label for="f-name">Your name<span class="req" aria-hidden="true">*</span></label>
+            <input id="f-name" required aria-required="true" autocomplete="name" maxlength="120" aria-describedby="e-name">
+            <span class="err" id="e-name"></span>
+          </div>
+          <div class="field">
+            <label for="f-dept">Department<span class="req" aria-hidden="true">*</span></label>
+            <select id="f-dept" required aria-required="true" aria-describedby="e-dept"></select>
+            <span class="err" id="e-dept"></span>
+          </div>
+          <div class="field">
+            <label for="f-team">Team<span class="req" aria-hidden="true">*</span></label>
+            <select id="f-team" required aria-required="true" aria-describedby="h-team e-team" disabled></select>
+            <span class="help" id="h-team">Pick a department first.</span>
+            <span class="err" id="e-team"></span>
+          </div>
+          <div class="field">
+            <label for="f-week">Week you're reporting on<span class="req" aria-hidden="true">*</span></label>
+            <input id="f-week" type="date" required aria-required="true" aria-describedby="h-week e-week">
+            <span class="help mono" id="h-week"></span>
+            <span class="err" id="e-week"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="part">
+        <div class="part-head"><span class="n">02</span><div><h2>This week</h2><p>Short bullet points are fine.</p></div></div>
+        <div class="field">
+          <label for="f-acc">Weekly accomplishments<span class="req" aria-hidden="true">*</span></label>
+          <textarea id="f-acc" required aria-required="true" maxlength="5000" placeholder="What you shipped, finished or moved forward" aria-describedby="e-acc"></textarea>
+          <span class="err" id="e-acc"></span>
+        </div>
+        <div class="field">
+          <label for="f-goals">Goals for the upcoming week<span class="req" aria-hidden="true">*</span></label>
+          <textarea id="f-goals" required aria-required="true" maxlength="5000" placeholder="What you plan to get done next week" aria-describedby="e-goals"></textarea>
+          <span class="err" id="e-goals"></span>
+        </div>
+        <div class="field">
+          <label for="f-blockers">Major challenges or blockers <span class="opt">(optional)</span></label>
+          <textarea id="f-blockers" maxlength="5000" placeholder="Leave blank if nothing is in your way"></textarea>
+        </div>
+      </div>
+
+      <div class="part">
+        <div class="part-head"><span class="n">03</span><div><h2>New tools or technologies evaluated</h2><p>One entry per tool, technology or prototype you tried. Leave the card blank if you didn't try anything new.</p></div></div>
+        <div id="tool-list" class="tools"></div>
+        <button type="button" class="add-tool" id="add-tool">+ Add another tool</button>
+      </div>
+
+      <div class="form-foot">
+        <div class="actions">
+          <button type="submit" class="btn primary" id="submit">Submit check-in</button>
+          <button type="button" class="btn ghost" id="reset">Clear form</button>
+        </div>
+        <p class="note" id="form-msg" role="status" aria-live="polite"></p>
+      </div>
+    </form>
+  </section>
+
+  <!-- TEAM BOARD -->
+  <section id="view-browse" role="tabpanel" aria-labelledby="tab-browse" hidden>
+    <div class="wrap">
+      <div class="stats" id="stats"></div>
+      <div class="bar">
+        <div class="filters">
+          <div class="field search"><label for="q">Search</label><input id="q" type="search" placeholder="Name, tool, keyword"></div>
+          <div class="field"><label for="fl-week">Week</label><select id="fl-week"><option value="">All weeks</option></select></div>
+          <div class="field"><label for="fl-dept">Department</label><select id="fl-dept"><option value="">All departments</option></select></div>
+          <div class="field"><label for="fl-team">Team</label><select id="fl-team"><option value="">All teams</option></select></div>
+        </div>
+        <div class="checks">
+          <label class="check" for="fl-hastools"><input type="checkbox" id="fl-hastools"> Has tools evaluated</label>
+          <label class="check" for="fl-blocked"><input type="checkbox" id="fl-blocked"> Has blockers</label>
+        </div>
+        <div class="bar-row">
+          <div class="seg" role="group" aria-label="Layout">
+            <button type="button" id="lay-cards" aria-pressed="true">Cards</button>
+            <button type="button" id="lay-table" aria-pressed="false">Table</button>
+            <button type="button" id="lay-tools" aria-pressed="false">Tools</button>
+          </div>
+          <div class="menu" id="exp-menu">
+            <button type="button" class="btn" id="exp-btn" aria-haspopup="true" aria-expanded="false" aria-controls="exp-list">Export ▾</button>
+            <div class="menu-list" id="exp-list" role="menu" hidden>
+              <button role="menuitem" id="exp-csv">Check-ins (CSV)<small>One row per person per week</small></button>
+              <button role="menuitem" id="exp-tools">Tool evaluations (CSV)<small>One row per tool</small></button>
+              <button role="menuitem" id="exp-json">Everything (JSON)<small>Full records, for backup</small></button>
+            </div>
+          </div>
+        </div>
+        <p class="note" id="exp-msg" role="status" aria-live="polite"></p>
+      </div>
+      <div id="results"></div>
+    </div>
+  </section>
+</div>
+
+<script src="config.js"></script>
+<script src="supabase.js"></script>
+<script src="claude-shim.js"></script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const COLL = "checkins";
+  const TOOL_TYPES = ["AI tool", "Emerging technology", "Prototype", "Other"];
+  // Sample company structure (fictional): department -> teams.
+  const ORG = {
+    "Executive Office": ["Leadership", "Strategy", "Chief of Staff"],
+    "Engineering": ["Platform", "Product Engineering", "Data & AI", "Quality Assurance"],
+    "Product & Design": ["Product Management", "UX Design", "User Research"],
+    "Innovation": ["Emerging Technology", "Prototyping Lab", "AI Enablement"],
+    "IT & Security": ["Help Desk", "Infrastructure", "Information Security"],
+    "Sales": ["Enterprise Sales", "SMB Sales", "Sales Operations"],
+    "Marketing": ["Brand", "Growth", "Product Marketing"],
+    "Customer Success": ["Support", "Account Management", "Onboarding"],
+    "Operations": ["Supply Chain", "Procurement", "Facilities"],
+    "Finance": ["Accounting", "FP&A", "Payroll"],
+    "People (HR)": ["Recruiting", "People Operations", "Learning & Development"],
+    "Legal & Compliance": ["Legal", "Compliance", "Privacy"],
+  };
+  const DEPTS = Object.keys(ORG);
+  const deptForTeam = (t) => DEPTS.find((d) => ORG[d].includes(t)) || "";
+  const deptOf = (e) => e.department || deptForTeam(e.team) || "";
+  const orgLabel = (e) => `${deptOf(e) || "Unassigned"} · ${e.team || "No team"}`;
+  const RATING_WORDS = ["Not rated", "Poor", "Fair", "Good", "Very good", "Excellent"];
+  let db = null, user = null, uid = null, canWrite = null, dl = null;
+  let entries = [];
+  let layout = "cards";
+  let editingId = null;
+  let loaded = false;
+  const sortState = { table: { key: "weekOf", dir: -1 }, tools: { key: "weekOf", dir: -1 } };
+  const expanded = new Set();
+
+  // ---------- helpers ----------
+  function h(tag, attrs = {}, ...kids) {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (v == null || v === false) continue;
+      if (k === "class") el.className = v;
+      else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+      else el.setAttribute(k, v === true ? "" : v);
+    }
+    for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid instanceof Node ? kid : String(kid));
+    return el;
+  }
+  const SVGNS = "http://www.w3.org/2000/svg";
+  function icon(id, cls) { const s = document.createElementNS(SVGNS, "svg"); if (cls) s.setAttribute("class", cls); s.setAttribute("aria-hidden", "true"); const u = document.createElementNS(SVGNS, "use"); u.setAttribute("href", "#" + id); s.append(u); return s; }
+  const pad = (n) => String(n).padStart(2, "0");
+  const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  function mondayOf(d) { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return x; }
+  function parseYmd(s) { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); }
+  function isoWeek(d) { const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); const day = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - day); const y0 = new Date(Date.UTC(t.getUTCFullYear(), 0, 1)); return Math.ceil(((t - y0) / 86400000 + 1) / 7); }
+  const lastWeek = () => { const d = mondayOf(new Date()); d.setDate(d.getDate() - 7); return ymd(d); };
+  function weekRange(s) {
+    if (!s) return "";
+    const a = parseYmd(s), b = new Date(a); b.setDate(b.getDate() + 6);
+    const f = (d, o) => d.toLocaleDateString(undefined, o);
+    const sameMonth = a.getMonth() === b.getMonth();
+    return `Week ${isoWeek(a)} · ${f(a, { month: "short", day: "numeric" })}–${sameMonth ? b.getDate() : f(b, { month: "short", day: "numeric" })}, ${b.getFullYear()}`;
+  }
+  const safeUrl = (u) => (typeof u === "string" && /^https:\/\//i.test(u.trim())) ? u.trim() : null;
+  const str = (v, max = 5000) => (typeof v === "string" ? v : "").slice(0, max);
+  function starText(n) {
+    const s = h("span", { class: "rating", role: "img", "aria-label": `${n} out of 5 stars` });
+    for (let i = 1; i <= 5; i++) { const ic = icon("i-star"); if (i > n) ic.classList.add("off"); s.append(ic); }
+    return s;
+  }
+
+  // ---------- main tabs (arrow keys) ----------
+  function showTab(which, focus) {
+    const sub = which === "submit";
+    for (const [id, on] of [["tab-submit", sub], ["tab-browse", !sub]]) { $(id).setAttribute("aria-selected", on); $(id).tabIndex = on ? 0 : -1; }
+    $("view-submit").hidden = !sub; $("view-browse").hidden = sub;
+    if (focus) $(sub ? "tab-submit" : "tab-browse").focus();
+    try { localStorage.setItem("ci-tab", which); } catch {}
+  }
+  $("tab-submit").onclick = () => showTab("submit");
+  $("tab-browse").onclick = () => showTab("browse");
+  $("main-tabs").addEventListener("keydown", (e) => {
+    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
+    e.preventDefault();
+    const onSubmit = $("tab-submit").getAttribute("aria-selected") === "true";
+    const target = e.key === "Home" ? "submit" : e.key === "End" ? "browse" : (onSubmit ? "browse" : "submit");
+    showTab(target, true);
+  });
+
+  function setLayout(l) { layout = l; for (const k of ["cards", "table", "tools"]) $("lay-" + k).setAttribute("aria-pressed", k === l); try { localStorage.setItem("ci-layout", l); } catch {} render(); }
+  $("lay-cards").onclick = () => setLayout("cards");
+  $("lay-table").onclick = () => setLayout("table");
+  $("lay-tools").onclick = () => setLayout("tools");
+
+  // ---------- week helper text ----------
+  function syncWeekHelp() { const v = $("f-week").value; $("h-week").textContent = v ? weekRange(v) : ""; }
+  $("cur-week").textContent = weekRange(lastWeek());
+
+  // ---------- tool cards ----------
+  let toolSeq = 0;
+  function toolCard(t = {}) {
+    const n = ++toolSeq;
+    let rating = Number(t.rating) || 0;
+    const ids = { name: `t${n}-name`, type: `t${n}-type`, desc: `t${n}-desc`, link: `t${n}-link`, err: `t${n}-err`, lerr: `t${n}-lerr`, rl: `t${n}-rl` };
+    const name = h("input", { id: ids.name, maxlength: "120", placeholder: "e.g. Cursor, NotebookLM, a voice-agent prototype", value: str(t.name, 120), "aria-describedby": ids.err });
+    const type = h("select", { id: ids.type }, TOOL_TYPES.map((x) => h("option", { value: x, selected: x === (t.type || "AI tool") }, x)));
+    const desc = h("textarea", { id: ids.desc, maxlength: "1500", placeholder: "What it does and what you found", style: "min-height:76px" }); desc.value = str(t.description, 1500);
+    const link = h("input", { id: ids.link, type: "url", maxlength: "500", placeholder: "https://", value: str(t.link, 500), "aria-describedby": ids.lerr });
+    const words = h("span", { class: "rating-text" });
+    const stars = h("div", { class: "stars", role: "radiogroup", "aria-labelledby": ids.rl });
+    const btns = [];
+    const paint = () => {
+      btns.forEach((b, i) => { b.classList.toggle("on", i < rating); b.setAttribute("aria-checked", i + 1 === rating); b.tabIndex = (rating ? i + 1 === rating : i === 0) ? 0 : -1; });
+      words.textContent = RATING_WORDS[rating];
+    };
+    for (let i = 1; i <= 5; i++) {
+      const b = h("button", { type: "button", class: "star", role: "radio", "aria-label": `${i} star${i > 1 ? "s" : ""}, ${RATING_WORDS[i]}`, onclick: () => { rating = rating === i ? 0 : i; paint(); } }, icon("i-star"));
+      btns.push(b); stars.append(b);
+    }
+    stars.addEventListener("keydown", (e) => {
+      const map = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 };
+      if (e.key in map) { e.preventDefault(); rating = Math.max(1, Math.min(5, (rating || 0) + map[e.key])); paint(); btns[rating - 1].focus(); }
+      else if (e.key === "Home") { e.preventDefault(); rating = 1; paint(); btns[0].focus(); }
+      else if (e.key === "End") { e.preventDefault(); rating = 5; paint(); btns[4].focus(); }
+      else if (e.key === "0" || e.key === "Backspace") { e.preventDefault(); rating = 0; paint(); btns[0].focus(); }
+    });
+    stars.append(words);
+    paint();
+    const card = h("div", { class: "tool-card" },
+      h("div", { class: "head" }, h("span", { class: "t" }, "Tool or technology"),
+        h("button", { type: "button", class: "btn ghost danger", onclick: () => { card.remove(); syncToolNumbers(); if (!toolCards().length) $("tool-list").append(toolCard()); } }, "Remove")),
+      h("div", { class: "grid2" },
+        h("div", { class: "field" }, h("label", { for: ids.name }, "Name"), name, h("span", { class: "err", id: ids.err })),
+        h("div", { class: "field" }, h("label", { for: ids.type }, "Type"), type)),
+      h("div", { class: "field" }, h("label", { for: ids.desc }, "Short description"), desc),
+      h("div", { class: "grid2" },
+        h("div", { class: "field" }, h("label", { for: ids.link }, "Link ", h("span", { class: "opt" }, "(optional)")), link, h("span", { class: "err", id: ids.lerr })),
+        h("div", { class: "field" }, h("span", { class: "lbl", id: ids.rl }, "Your rating"), stars)));
+    card._read = () => ({ name: name.value.trim(), type: type.value, description: desc.value.trim(), link: link.value.trim(), rating });
+    card._els = { name, link, err: () => document.getElementById(ids.err), lerr: () => document.getElementById(ids.lerr) };
+    return card;
+  }
+  const toolCards = () => [...$("tool-list").children].filter((c) => c._read);
+  function syncToolNumbers() { toolCards().forEach((c, i, a) => { c.querySelector(".t").textContent = a.length > 1 ? `Tool ${i + 1} of ${a.length}` : "Tool or technology"; }); }
+  $("add-tool").onclick = () => { const c = toolCard(); $("tool-list").append(c); syncToolNumbers(); c.querySelector("input").focus(); };
+
+  // ---------- form fill / reset ----------
+  function fillForm(e) {
+    $("f-name").value = str(e?.name, 120);
+    setOrg(str(e?.department, 120) || deptForTeam(e?.team), str(e?.team, 120));
+    $("f-week").value = e?.weekOf || $("f-week").value || lastWeek();
+    $("f-acc").value = str(e?.accomplishments);
+    $("f-goals").value = str(e?.goals);
+    $("f-blockers").value = str(e?.blockers);
+    $("tool-list").replaceChildren();
+    const tl = Array.isArray(e?.tools) ? e.tools : [];
+    (tl.length ? tl : [{}]).forEach((t) => $("tool-list").append(toolCard(t)));
+    syncToolNumbers(); syncWeekHelp(); clearErrors();
+  }
+  function fillTeams(dept, team) {
+    const sel = $("f-team"), teams = ORG[dept] || [];
+    const opts = [h("option", { value: "" }, teams.length ? "Select a team" : "Select a department first"), ...teams.map((t) => h("option", { value: t }, t))];
+    if (team && !teams.includes(team)) opts.push(h("option", { value: team }, team + " (older entry)"));
+    sel.replaceChildren(...opts);
+    sel.disabled = !dept; sel.value = team || "";
+    $("h-team").hidden = !!dept;
+  }
+  function setOrg(dept, team) {
+    const sel = $("f-dept");
+    const opts = [h("option", { value: "" }, "Select a department"), ...DEPTS.map((d) => h("option", { value: d }, d))];
+    if (dept && !DEPTS.includes(dept)) opts.push(h("option", { value: dept }, dept));
+    sel.replaceChildren(...opts); sel.value = dept || "";
+    fillTeams(dept, team);
+  }
+  $("f-dept").addEventListener("change", () => { fillTeams($("f-dept").value, ""); setErr($("f-dept"), $("e-dept"), ""); });
+  $("f-team").addEventListener("change", () => { if ($("f-team").value) setErr($("f-team"), $("e-team"), ""); });
+  function remembered() { try { return JSON.parse(localStorage.getItem("ci-me") || "{}"); } catch { return {}; } }
+  const docId = (week) => `${week}_${uid}`;
+  function loadWeekIntoForm() {
+    const week = $("f-week").value;
+    const mine = uid ? entries.find((e) => e.id === docId(week)) : null;
+    editingId = mine ? mine.id : null;
+    $("submit").textContent = mine ? "Save changes" : "Submit check-in";
+    $("form-msg").className = "note";
+    $("form-msg").textContent = mine ? "You already checked in for this week. Changes will update that entry." : "";
+    if (mine) fillForm(mine);
+  }
+  $("f-week").addEventListener("change", () => {
+    const v = $("f-week").value; if (!v) return;
+    const m = ymd(mondayOf(parseYmd(v))); if (m !== v) $("f-week").value = m;
+    syncWeekHelp();
+    const wasEditing = editingId; loadWeekIntoForm();
+    if (wasEditing && !editingId) { const me = remembered(); fillForm({ name: me.name, department: me.department, team: me.team, weekOf: $("f-week").value }); }
+  });
+  $("reset").onclick = () => { const me = remembered(); editingId = null; fillForm({ name: me.name, department: me.department, team: me.team, weekOf: lastWeek() }); loadWeekIntoForm(); };
+
+  // ---------- validation ----------
+  function setErr(input, errEl, text) { if (text) input.setAttribute("aria-invalid", "true"); else input.removeAttribute("aria-invalid"); errEl.textContent = text || ""; }
+  function clearErrors() {
+    for (const [f, e] of [["f-name", "e-name"], ["f-dept", "e-dept"], ["f-team", "e-team"], ["f-week", "e-week"], ["f-acc", "e-acc"], ["f-goals", "e-goals"]]) setErr($(f), $(e), "");
+    toolCards().forEach((c) => { setErr(c._els.name, c._els.err(), ""); setErr(c._els.link, c._els.lerr(), ""); });
+  }
+  for (const [f, e] of [["f-name", "e-name"], ["f-dept", "e-dept"], ["f-team", "e-team"], ["f-week", "e-week"], ["f-acc", "e-acc"], ["f-goals", "e-goals"]])
+    $(f).addEventListener("input", () => { if ($(f).value.trim()) setErr($(f), $(e), ""); });
+
+  // ---------- submit ----------
+  let lastSaved = null;
+  $("form").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const msg = $("form-msg"); msg.className = "note"; msg.textContent = "";
+    clearErrors();
+    const cards = toolCards();
+    const data = {
+      schemaVersion: 2, name: $("f-name").value.trim(), department: $("f-dept").value, team: $("f-team").value, weekOf: $("f-week").value,
+      accomplishments: $("f-acc").value.trim(), goals: $("f-goals").value.trim(), blockers: $("f-blockers").value.trim(),
+      tools: [],
+    };
+    const bad = [];
+    const need = [["f-name", "e-name", data.name, "Enter your name."], ["f-dept", "e-dept", data.department, "Choose your department."], ["f-team", "e-team", data.team, "Choose your team."], ["f-week", "e-week", data.weekOf, "Pick the week you're reporting on."],
+      ["f-acc", "e-acc", data.accomplishments, "Add at least one accomplishment."], ["f-goals", "e-goals", data.goals, "Add at least one goal for next week."]];
+    for (const [f, e, v, t] of need) if (!v) { setErr($(f), $(e), t); bad.push($(f)); }
+    for (const c of cards) {
+      const t = c._read();
+      if (!t.name && !t.description && !t.link) continue;
+      if (!t.name) { setErr(c._els.name, c._els.err(), "Give this tool a name, or remove the card."); bad.push(c._els.name); }
+      if (t.link && !safeUrl(t.link)) { setErr(c._els.link, c._els.lerr(), "Links must start with https://"); bad.push(c._els.link); }
+      data.tools.push(t);
+    }
+    if (bad.length) {
+      msg.className = "note err"; msg.textContent = bad.length === 1 ? "One field needs attention." : `${bad.length} fields need attention.`;
+      bad[0].focus(); bad[0].scrollIntoView({ block: "center" }); return;
+    }
+    if (!db || !uid) { msg.className = "note err"; msg.textContent = "The database isn't connected, so the check-in wasn't saved."; return; }
+    data.weekOf = ymd(mondayOf(parseYmd(data.weekOf)));
+    const id = docId(data.weekOf);
+    const prev = entries.find((e) => e.id === id);
+    const now = new Date().toISOString();
+    data.authorId = uid; data.createdAt = prev?.createdAt || now; data.updatedAt = now;
+    $("submit").disabled = true; msg.textContent = "Saving…";
+    try {
+      await db.collection(COLL).doc(id).set(data);
+      try { localStorage.setItem("ci-me", JSON.stringify({ name: data.name, department: data.department, team: data.team })); } catch {}
+      msg.textContent = "";
+      editingId = id; lastSaved = data;
+      $("done-title").textContent = prev ? "Check-in updated" : "Check-in submitted";
+      $("done-text").textContent = `${data.name} · ${orgLabel(data)} · ${weekRange(data.weekOf)}. ${data.tools.length ? `${data.tools.length} tool${data.tools.length > 1 ? "s" : ""} logged.` : "No tools logged."}`;
+      $("form").hidden = true; $("done").hidden = false; $("done").focus(); window.scrollTo({ top: 0 });
+    } catch (e) {
+      msg.className = "note err";
+      msg.textContent = e?.code === "invalid_argument" ? "This check-in wasn't saved. Check-ins can only be changed from the browser that first submitted them." :
+        e?.code === "quota_exceeded" ? "The database is full. Ask the owner to export and clear old entries." : "Couldn't save. Check your connection and try again.";
+    } finally { $("submit").disabled = false; }
+  });
+  $("done-board").onclick = () => { $("done").hidden = true; $("form").hidden = false; showTab("browse", true); };
+  $("done-edit").onclick = () => { $("done").hidden = true; $("form").hidden = false; if (lastSaved) { fillForm(lastSaved); loadWeekIntoForm(); } $("f-acc").focus(); };
+
+  // ---------- export menu ----------
+  function closeMenu(focusBtn) { $("exp-list").hidden = true; $("exp-btn").setAttribute("aria-expanded", "false"); if (focusBtn) $("exp-btn").focus(); }
+  $("exp-btn").onclick = () => { const open = $("exp-list").hidden; $("exp-list").hidden = !open; $("exp-btn").setAttribute("aria-expanded", open); if (open) $("exp-list").querySelector("button").focus(); };
+  document.addEventListener("click", (e) => { if (!$("exp-menu").contains(e.target)) closeMenu(); });
+  $("exp-menu").addEventListener("keydown", (e) => {
+    const items = [...$("exp-list").querySelectorAll("button")];
+    if (e.key === "Escape") { e.preventDefault(); closeMenu(true); }
+    else if ((e.key === "ArrowDown" || e.key === "ArrowUp") && !$("exp-list").hidden) {
+      e.preventDefault(); const i = items.indexOf(document.activeElement); items[(i + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length].focus();
+    }
+  });
+
+  // ---------- board ----------
+  $("fl-dept").addEventListener("input", () => { syncTeamFilter(); });
+  ["q", "fl-week", "fl-team", "fl-hastools", "fl-blocked"].forEach((id) => $(id).addEventListener("input", render));
+  function filtered() {
+    const q = $("q").value.trim().toLowerCase(), wk = $("fl-week").value, dp = $("fl-dept").value, tm = $("fl-team").value;
+    const ht = $("fl-hastools").checked, hb = $("fl-blocked").checked;
+    return entries.filter((e) => {
+      if (wk && e.weekOf !== wk) return false;
+      if (dp && deptOf(e) !== dp) return false;
+      if (tm && e.team !== tm) return false;
+      if (ht && !(e.tools || []).length) return false;
+      if (hb && !e.blockers) return false;
+      if (q) {
+        const hay = [e.name, deptOf(e), e.team, e.accomplishments, e.goals, e.blockers, ...(e.tools || []).flatMap((t) => [t.name, t.description, t.type])].join(" ").toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }
+  function fillSelect(sel, values, label, fmt = (x) => x) {
+    const cur = sel.value; sel.replaceChildren(h("option", { value: "" }, label), ...values.map((v) => h("option", { value: v }, fmt(v))));
+    if (values.includes(cur)) sel.value = cur;
+  }
+  function renderStats(list) {
+    const tools = list.flatMap((e) => e.tools || []);
+    const rated = tools.filter((t) => t.rating > 0);
+    const avg = rated.length ? (rated.reduce((a, t) => a + t.rating, 0) / rated.length).toFixed(1) : "–";
+    const people = new Set(list.map((e) => (e.name || "").toLowerCase())).size;
+    const blocked = list.filter((e) => e.blockers).length;
+    const top = Object.entries(tools.reduce((m, t) => { const k = t.name.trim(); if (k) m[k] = (m[k] || 0) + 1; return m; }, {})).sort((a, b) => b[1] - a[1])[0];
+    $("stats").replaceChildren(
+      h("div", { class: "stat" }, h("b", {}, list.length), h("span", {}, `Check-ins from ${people} ${people === 1 ? "person" : "people"}`)),
+      h("div", { class: "stat" }, h("b", {}, blocked), h("span", {}, "Reporting a blocker")),
+      h("div", { class: "stat" }, h("b", {}, tools.length), h("span", {}, "Tools evaluated")),
+      h("div", { class: "stat" }, h("b", {}, avg), h("span", {}, "Average rating, of 5")),
+      h("div", { class: "stat" }, h("b", { class: "small" }, top ? top[0] : "–"), h("span", {}, top ? `Most tried (${top[1]}×)` : "Most tried tool")));
+  }
+  function toolRow(t) {
+    const link = safeUrl(t.link);
+    return h("div", { class: "tool-row" },
+      h("div", {}, h("strong", {}, t.name || "Untitled"), " ", h("span", { class: "chip" }, t.type || "AI tool")),
+      t.rating ? starText(t.rating) : h("span", { class: "meta" }, "Not rated"),
+      t.description ? h("p", { class: "desc" }, t.description) : null,
+      link ? h("a", { href: link, target: "_blank", rel: "noopener noreferrer" }, link) : null);
+  }
+  function longText(key, text, empty) {
+    if (!text) return [h("p", { class: "txt muted" }, empty)];
+    const long = text.length > 260 || text.split("\n").length > 4;
+    const open = expanded.has(key);
+    const p = h("p", { class: "txt" + (long && !open ? " clamp" : "") }, text);
+    if (!long) return [p];
+    return [p, h("button", { type: "button", class: "more", "aria-expanded": open, onclick: () => { open ? expanded.delete(key) : expanded.add(key); render(); } }, open ? "Show less" : "Show more")];
+  }
+  function entryCard(e) {
+    const mine = uid && e.authorId === uid;
+    const acts = h("span", { class: "actions" });
+    if (mine) {
+      acts.append(h("button", { type: "button", class: "btn ghost", onclick: () => { $("done").hidden = true; $("form").hidden = false; $("f-week").value = e.weekOf; fillForm(e); loadWeekIntoForm(); showTab("submit"); window.scrollTo({ top: 0 }); $("f-acc").focus(); } }, "Edit"));
+      const del = h("button", { type: "button", class: "btn ghost danger", onclick: () => {
+        if (del.dataset.armed) { db.collection(COLL).doc(e.id).delete().catch(() => { $("exp-msg").className = "note err"; $("exp-msg").textContent = "Couldn't delete that entry. Try again."; }); }
+        else { del.dataset.armed = "1"; del.textContent = "Confirm delete"; setTimeout(() => { delete del.dataset.armed; del.textContent = "Delete"; }, 4000); }
+      } }, "Delete");
+      acts.append(del);
+    }
+    return h("article", { class: "entry" },
+      h("div", { class: "entry-head" },
+        h("div", { style: "display:grid;gap:4px" },
+          h("div", { style: "display:flex;gap:8px;align-items:center;flex-wrap:wrap" }, h("h3", {}, e.name || "Unnamed"), mine ? h("span", { class: "chip" }, "You") : null, e.blockers ? h("span", { class: "chip bad" }, "Blocker") : null),
+          h("div", { class: "meta" }, `${orgLabel(e)} · ${weekRange(e.weekOf)}`)),
+        acts),
+      h("div", { class: "cols" },
+        h("div", { class: "block" }, h("span", { class: "label" }, "Accomplishments"), ...longText(e.id + ":a", e.accomplishments, "–")),
+        h("div", { class: "block" }, h("span", { class: "label" }, "Goals for next week"), ...longText(e.id + ":g", e.goals, "–")),
+        h("div", { class: "block" + (e.blockers ? " blocker" : "") }, h("span", { class: "label" }, "Challenges / blockers"), ...longText(e.id + ":b", e.blockers, "None reported"))),
+      (e.tools || []).length ? h("div", { class: "block", style: "gap:8px" }, h("span", { class: "label" }, `Tools evaluated · ${e.tools.length}`), e.tools.map(toolRow)) : null,
+      h("div", { class: "meta" }, "Updated " + new Date(e.updatedAt || e.createdAt || Date.now()).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })));
+  }
+  // cols: [label, valueFn, cellClass, sortKeyFn | null]
+  function table(which, cols, rows) {
+    const st = sortState[which];
+    const col = cols.find((c) => c[4] === st.key && c[3]);
+    const sorted = col ? [...rows].sort((a, b) => { const x = col[3](a), y = col[3](b); return (x < y ? -1 : x > y ? 1 : 0) * st.dir; }) : rows;
+    const head = cols.map((c) => {
+      if (!c[3]) return h("th", { scope: "col" }, h("span", { class: "plain" }, c[0]));
+      const active = st.key === c[4];
+      return h("th", { scope: "col", "aria-sort": active ? (st.dir === 1 ? "ascending" : "descending") : "none" },
+        h("button", { type: "button", class: "sort", onclick: () => { if (active) st.dir *= -1; else { st.key = c[4]; st.dir = c[4] === "weekOf" || c[4] === "rating" ? -1 : 1; } render(); document.querySelector(`th [data-k="${c[4]}"]`)?.focus(); }, "data-k": c[4] },
+          c[0], h("span", { class: "arrow", "aria-hidden": "true" }, active ? (st.dir === 1 ? "▲" : "▼") : "↕")));
+    });
+    return h("div", { style: "display:grid;gap:6px" },
+      h("p", { class: "scroll-hint" }, "Scroll sideways to see every column."),
+      h("div", { class: "table-wrap" }, h("table", {},
+        h("thead", {}, h("tr", {}, head)),
+        h("tbody", {}, sorted.map((r) => h("tr", {}, cols.map((c) => { const v = c[1](r); return h("td", { class: c[2] || "" }, v instanceof Node ? v : String(v ?? "")); })))))));
+  }
+  const lc = (s) => (s || "").toLowerCase();
+  function render() {
+    const list = filtered();
+    renderStats(list);
+    const out = $("results");
+    if (!entries.length) {
+      out.replaceChildren(h("div", { class: "empty" }, h("h3", {}, loaded ? "No check-ins yet" : "Loading check-ins…"),
+        h("p", {}, loaded ? "Everyone's check-ins appear here, newest week first." : "Connecting to the shared database."),
+        loaded ? h("button", { type: "button", class: "btn primary", onclick: () => showTab("submit", true) }, "Add the first check-in") : null));
+      return;
+    }
+    if (!list.length) { out.replaceChildren(h("div", { class: "empty" }, h("h3", {}, "No matches"), h("p", {}, "No check-ins fit these filters."),
+      h("button", { type: "button", class: "btn", onclick: () => { $("q").value = ""; $("fl-week").value = ""; $("fl-dept").value = ""; syncTeamFilter(true); $("fl-hastools").checked = false; $("fl-blocked").checked = false; render(); } }, "Clear filters"))); return; }
+    if (layout === "cards") out.replaceChildren(h("div", { class: "entries" }, list.map(entryCard)));
+    else if (layout === "table") out.replaceChildren(table("table", [
+      ["Week", (e) => `W${isoWeek(parseYmd(e.weekOf))} · ${e.weekOf}`, "num", (e) => e.weekOf, "weekOf"],
+      ["Name", (e) => e.name, "", (e) => lc(e.name), "name"],
+      ["Department", (e) => deptOf(e) || "–", "", (e) => lc(deptOf(e)), "dept"],
+      ["Team", (e) => e.team, "", (e) => lc(e.team), "team"],
+      ["Accomplishments", (e) => e.accomplishments, "clip"],
+      ["Goals", (e) => e.goals, "clip"],
+      ["Blockers", (e) => e.blockers || "–", "clip", (e) => (e.blockers ? 0 : 1), "blockers"],
+      ["Tools", (e) => (e.tools || []).map((t) => `${t.name}${t.rating ? ` (${t.rating}/5)` : ""}`).join(", ") || "–", "clip", (e) => -(e.tools || []).length, "tools"]], list));
+    else {
+      const rows = list.flatMap((e) => (e.tools || []).map((t) => ({ ...t, by: e.name, team: orgLabel(e), weekOf: e.weekOf })));
+      out.replaceChildren(rows.length ? table("tools", [
+        ["Tool", (t) => t.name, "", (t) => lc(t.name), "name"],
+        ["Type", (t) => t.type, "", (t) => lc(t.type), "type"],
+        ["Rating", (t) => t.rating ? starText(t.rating) : "–", "", (t) => t.rating || 0, "rating"],
+        ["Description", (t) => t.description, "clip"],
+        ["Link", (t) => safeUrl(t.link) ? h("a", { href: safeUrl(t.link), target: "_blank", rel: "noopener noreferrer" }, "Open") : "–"],
+        ["Evaluated by", (t) => t.by, "", (t) => lc(t.by), "by"],
+        ["Team", (t) => t.team, "", (t) => lc(t.team), "team"],
+        ["Week", (t) => `W${isoWeek(parseYmd(t.weekOf))} · ${t.weekOf}`, "num", (t) => t.weekOf, "weekOf"]], rows)
+        : h("div", { class: "empty" }, h("h3", {}, "No tools in these check-ins"), h("p", {}, "Tools added on the check-in form show up here, one row each.")));
+    }
+  }
+
+  // ---------- export ----------
+  const csvCell = (v) => { let s = String(v ?? ""); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  const toCsv = (head, rows) => [head, ...rows].map((r) => r.map(csvCell).join(",")).join("\r\n");
+  async function save(filename, text, type) {
+    closeMenu(true);
+    const m = $("exp-msg"); m.className = "note";
+    if (!dl) { m.className = "note err"; m.textContent = "Downloads aren't available in this view. Open the page on claude.ai in a browser to export."; return; }
+    try { await dl.save({ filename, data: new Blob([text], { type }) }); m.className = "note ok"; m.textContent = `Exported ${filename} (${filtered().length} check-ins, current filters applied).`; }
+    catch { m.textContent = "Export cancelled."; }
+  }
+  const stamp = () => ymd(new Date());
+  $("exp-csv").onclick = () => { const l = filtered(); save(`checkins-${stamp()}.csv`, toCsv(
+    ["week_of", "name", "department", "team", "accomplishments", "goals", "blockers", "tool_count", "tools", "avg_tool_rating", "created_at", "updated_at"],
+    l.map((e) => { const r = (e.tools || []).filter((t) => t.rating); return [e.weekOf, e.name, deptOf(e), e.team, e.accomplishments, e.goals, e.blockers, (e.tools || []).length,
+      (e.tools || []).map((t) => t.name).join("; "), r.length ? (r.reduce((a, t) => a + t.rating, 0) / r.length).toFixed(2) : "", e.createdAt, e.updatedAt]; })), "text/csv"); };
+  $("exp-tools").onclick = () => { const l = filtered(); save(`tool-evaluations-${stamp()}.csv`, toCsv(
+    ["week_of", "evaluated_by", "department", "team", "tool_name", "type", "description", "link", "rating"],
+    l.flatMap((e) => (e.tools || []).map((t) => [e.weekOf, e.name, deptOf(e), e.team, t.name, t.type, t.description, t.link, t.rating || ""]))), "text/csv"); };
+  $("exp-json").onclick = () => { const l = filtered().map(({ id, authorId, ...rest }) => ({ id, ...rest })); save(`checkins-${stamp()}.json`, JSON.stringify(l, null, 2), "application/json"); };
+
+  // ---------- data ----------
+  function onData(snap) {
+    entries = snap.docs.map((d) => ({ id: d.id, ...d.data() })).map((e) => ({ ...e, tools: Array.isArray(e.tools) ? e.tools.filter((t) => t && typeof t === "object").map((t) => ({ ...t, name: str(t.name, 120), rating: Math.max(0, Math.min(5, Math.round(Number(t.rating) || 0))) })) : [] }))
+      .sort((a, b) => (b.weekOf || "").localeCompare(a.weekOf || "") || (b.updatedAt || "").localeCompare(a.updatedAt || ""));
+    if (!snap.metadata.fromCache) { loaded = true; clearTimeout(timer); $("banner").hidden = true; }
+    fillSelect($("fl-week"), [...new Set(entries.map((e) => e.weekOf).filter(Boolean))], "All weeks", weekRange);
+    const extraDepts = [...new Set(entries.map(deptOf).filter((d) => d && !DEPTS.includes(d)))].sort();
+    fillSelect($("fl-dept"), [...DEPTS, ...extraDepts], "All departments");
+    syncTeamFilter();
+    if (!editingId) loadWeekIntoForm();
+    render();
+  }
+  function syncTeamFilter(silent) {
+    const dp = $("fl-dept").value;
+    const fromOrg = dp ? (ORG[dp] || []) : [];
+    const seen = entries.filter((e) => !dp || deptOf(e) === dp).map((e) => e.team).filter(Boolean);
+    const teams = [...new Set([...fromOrg, ...seen.filter((t) => !fromOrg.includes(t)).sort()])];
+    fillSelect($("fl-team"), teams, dp ? `All ${dp} teams` : "All teams");
+    if (!silent) render();
+  }
+  let timer;
+  function banner(text) { $("banner").textContent = text; $("banner").hidden = false; }
+
+  // ---------- boot ----------
+  $("f-week").value = lastWeek();
+  { const me = remembered(); fillForm({ name: me.name, department: me.department, team: me.team, weekOf: lastWeek() }); }
+  try { if (localStorage.getItem("ci-tab") === "browse") showTab("browse"); } catch {}
+  try { const l = localStorage.getItem("ci-layout"); if (l === "table" || l === "tools") { layout = l; for (const k of ["cards", "table", "tools"]) $("lay-" + k).setAttribute("aria-pressed", k === l); } } catch {}
+  render();
+
+  (async () => {
+    if (!window.claude?.use) { banner("The page couldn't start its database connection. Reload to try again."); return; }
+    [db, user, dl] = await Promise.all([claude.use("db"), claude.use("user"), claude.use("downloads")]);
+    if (user) {
+      uid = await user.id(); canWrite = await user.can("data.write");
+      const me = await user.me();
+      if (me.name) { $("who").textContent = "Signed in as " + me.name; if (!$("f-name").value) $("f-name").value = me.name; }
+    }
+    if (!db) { banner("The database isn't connected yet. Add the Supabase URL and key to config.js."); loaded = true; render(); return; }
+    if (canWrite === false || !uid) { $("submit").disabled = true; $("form-msg").textContent = "You can browse the board but not submit."; }
+    timer = setTimeout(() => banner("The shared database hasn't answered yet. Entries will appear as soon as it does."), 10000);
+    db.collection(COLL).limit(1000).onSnapshot(onData, () => { clearTimeout(timer); loaded = true; banner("Lost the connection to the shared database. Reload the page to reconnect."); render(); });
+  })();
+})();
+</script>
+
+</body></html>
