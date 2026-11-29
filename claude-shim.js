@@ -79,6 +79,21 @@
       setTimeout(() => URL.revokeObjectURL(url), 5000);
     },
   };
+  // Departments and teams come from the database (admins edit them on admin.html). Returns
+  // { department: [teams] } in display order, or null if the tables aren't set up yet.
+  window.checkinOrg = async () => {
+    if (!sb) return null;
+    const [d, t] = await Promise.all([
+      sb.from("departments").select("name").order("sort").order("name"),
+      sb.from("teams").select("department,name").order("sort").order("name"),
+    ]);
+    if (d.error || t.error || !d.data.length) return null;
+    const org = {};
+    d.data.forEach((r) => { org[r.name] = []; });
+    t.data.forEach((r) => { if (org[r.department]) org[r.department].push(r.name); });
+    for (const d of Object.keys(org)) if (!org[d].length) delete org[d];   // a department needs a team to be pickable
+    return Object.keys(org).length ? org : null;
+  };
   window.claude = { use: async (n) => (n === "db" ? db : n === "user" ? user : n === "downloads" ? downloads : null) };
   if (!sb) console.warn("Supabase is not configured: fill in config.js");
 })();
