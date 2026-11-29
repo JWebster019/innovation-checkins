@@ -1,64 +1,93 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#9d2235">
 <title>Innovation Check-ins</title>
-<meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@600;700;800&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&family=Roboto+Serif:opsz,wght@8..144,600;8..144,700;8..144,800&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
 /* Layout: one working column (max 900px). Top bar with app name and the current ISO reporting week,
    a segmented switch between "Check in" and "Team board", then either a three-part form or the board
    (summary figures, filter bar, results as cards / sortable table / tools table). */
 :root {
-  --bg: #f3f4f7;
-  --surface: #ffffff;
-  --sunk: #e8eaf0;
-  --fg: #161a24;
-  --muted: #555c70;
-  --border: #82889c;      /* control borders: 3:1 against bg and surface */
-  --hair: #dcdfe7;        /* decorative dividers only */
-  --accent: #0d6b5e;
-  --accent-ink: #ffffff;
-  --accent-soft: #dcefeb;
-  --star: #b7790a;
-  --star-off: #8a90a3;
-  --bad: #b3261e;
-  --bad-soft: #fbe7e5;
+  /* University of Arkansas web palette (brand.uark.edu): Razorback Red #9D2235, Apple Blossom #FFFFFF,
+     Quartz #F2F2F4, Silverleaf #C7C8C9, Spoofer's Stone #464648, accents Buckskin #DDBA96, Hickory #957552,
+     Bauxite #492D14. Type: Lato (body) and Roboto Serif (headings). */
+  --bg: #f2f2f4;          /* Quartz */
+  --surface: #ffffff;     /* Apple Blossom */
+  --sunk: #e6e6e9;
+  --fg: #1b1b1d;
+  --muted: #464648;       /* Spoofer's Stone */
+  --border: #7d7d82;      /* control borders: 3:1 against bg and surface */
+  --hair: #d8d8dc;        /* decorative dividers only */
+  --brand: #9d2235;       /* Razorback Red: buttons, masthead, checkboxes */
+  --brand-ink: #ffffff;
+  --accent: #9d2235;      /* accent text, links and icons */
+  --accent-soft: #f6ede4; /* light Buckskin tint */
+  --mast: #9d2235;
+  --mast-ink: #ffffff;
+  --mast-sub: #f2f2f4;
+  --rule: #ddba96;        /* Buckskin */
+  --star: #957552;        /* Hickory */
+  --star-off: #7d7d82;
+  --bad: #b42318;
+  --bad-soft: #fbe9e7;
   --good: #1b6e3c;
-  --shadow: 0 1px 2px rgb(20 24 40 / 0.06), 0 4px 16px rgb(20 24 40 / 0.05);
-  --font-display: "Schibsted Grotesk", "Segoe UI", system-ui, sans-serif;
-  --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --shadow: 0 1px 2px rgb(30 20 20 / 0.06), 0 4px 16px rgb(30 20 20 / 0.05);
+  --font-display: "Roboto Serif", Georgia, "Times New Roman", serif;
+  --font-body: "Lato", "Segoe UI", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
-  --r: 12px;
-  --r-sm: 8px;
+  --r: 10px;
+  --r-sm: 6px;
+  color-scheme: light;
 }
+/* Dark mode follows the device or browser setting automatically. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #11141b; --surface: #191d27; --sunk: #232836; --fg: #e9ebf2; --muted: #a2a8bb;
-    --border: #6b7187; --hair: #2c3140; --accent: #52c7b2; --accent-ink: #062a24; --accent-soft: #173a35;
-    --star: #f1b53c; --star-off: #6b7187; --bad: #f2867d; --bad-soft: #3a1f1f; --good: #6fd39a;
-    --shadow: 0 1px 2px rgb(0 0 0 / 0.3); color-scheme: dark;
+    --bg: #131315; --surface: #1d1d20; --sunk: #29292d; --fg: #f2f2f4; --muted: #c7c8c9;
+    --border: #85858b; --hair: #333338; --brand: #b02a40; --brand-ink: #ffffff; --accent: #ddba96; --accent-soft: #492d14;
+    --mast: #7a1a2a; --mast-ink: #ffffff; --mast-sub: #f2f2f4; --rule: #ddba96;
+    --star: #ddba96; --star-off: #85858b; --bad: #f2867d; --bad-soft: #3a1f1f; --good: #6fd39a;
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.35); color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #11141b; --surface: #191d27; --sunk: #232836; --fg: #e9ebf2; --muted: #a2a8bb;
-  --border: #6b7187; --hair: #2c3140; --accent: #52c7b2; --accent-ink: #062a24; --accent-soft: #173a35;
-  --star: #f1b53c; --star-off: #6b7187; --bad: #f2867d; --bad-soft: #3a1f1f; --good: #6fd39a;
-  --shadow: 0 1px 2px rgb(0 0 0 / 0.3); color-scheme: dark;
+  --bg: #131315; --surface: #1d1d20; --sunk: #29292d; --fg: #f2f2f4; --muted: #c7c8c9;
+    --border: #85858b; --hair: #333338; --brand: #b02a40; --brand-ink: #ffffff; --accent: #ddba96; --accent-soft: #492d14;
+    --mast: #7a1a2a; --mast-ink: #ffffff; --mast-sub: #f2f2f4; --rule: #ddba96;
+    --star: #ddba96; --star-off: #85858b; --bad: #f2867d; --bad-soft: #3a1f1f; --good: #6fd39a;
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.35); color-scheme: dark;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body {
-  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.55;
-  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-block: 28px 72px;
+  margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.55;
+  padding: 0 0 72px;
 }
-.wrap { max-width: 900px; margin: 0 auto; display: grid; gap: 22px; }
-h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; letter-spacing: -0.01em; }
-h1 { font-size: 1.85rem; font-weight: 800; }
+.wrap { max-width: 932px; margin: 0 auto; display: grid; gap: 22px; padding-inline: max(16px, env(safe-area-inset-left, 0px)) max(16px, env(safe-area-inset-right, 0px)); }
+.wrap .wrap { padding-inline: 0; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; letter-spacing: -0.005em; }
+h1 { font-size: 2rem; font-weight: 700; }
 h2 { font-size: 1.25rem; font-weight: 700; }
 h3 { font-size: 1.05rem; font-weight: 700; }
 p { margin: 0; }
 .muted { color: var(--muted); }
 .mono { font-family: var(--font-mono); }
+
+/* Masthead: full-width Razorback Red band with a Buckskin rule */
+.masthead { background: var(--mast); color: var(--mast-ink); border-bottom: 4px solid var(--rule);
+  padding: 30px max(16px, env(safe-area-inset-right, 0px)) 26px max(16px, env(safe-area-inset-left, 0px)); margin-bottom: 26px; }
+.masthead .top { max-width: 900px; margin: 0 auto; }
+.masthead h1 { color: var(--mast-ink); }
+.masthead .top :is(.sub, .k, .who, .eyebrow, .account) { color: var(--mast-sub); }
+.masthead .eyebrow { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.12em; font-weight: 700; margin-bottom: 4px; }
+.masthead select { border-color: transparent; }
+.masthead .btn { background: transparent; color: var(--mast-ink); border-color: rgb(255 255 255 / 0.75); }
+.masthead .btn:hover { background: rgb(255 255 255 / 0.14); }
+.masthead :is(button, select, a):focus-visible { outline-color: #ffffff; }
 
 /* Top bar */
 .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 14px; }
@@ -118,7 +147,7 @@ select:disabled { opacity: 0.6; cursor: not-allowed; }
 
 .btn { font: 600 0.9rem var(--font-body); border-radius: var(--r-sm); padding: 10px 16px; cursor: pointer; border: 1px solid var(--border); background: var(--surface); color: var(--fg); display: inline-flex; align-items: center; gap: 6px; }
 .btn:hover { background: var(--sunk); }
-.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); padding: 12px 22px; font-size: 0.95rem; }
+.btn.primary { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); padding: 12px 22px; font-size: 0.95rem; }
 .btn.primary:hover { filter: brightness(1.08); }
 .btn.ghost { background: transparent; border-color: transparent; color: var(--muted); padding: 6px 10px; }
 .btn.ghost:hover { background: var(--sunk); color: var(--fg); }
@@ -146,7 +175,7 @@ select:disabled { opacity: 0.6; cursor: not-allowed; }
 @media (max-width: 720px) { .filters { grid-template-columns: 1fr 1fr; } .filters .search { grid-column: 1 / -1; } }
 .checks { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; }
 .check { display: inline-flex; gap: 8px; align-items: center; font-size: 0.9rem; cursor: pointer; }
-.check input { width: 18px; height: 18px; accent-color: var(--accent); margin: 0; }
+.check input { width: 18px; height: 18px; accent-color: var(--brand); margin: 0; }
 .bar-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
 
 .menu { position: relative; }
@@ -204,13 +233,15 @@ td a { color: var(--accent); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 @media (prefers-reduced-motion: no-preference) { .btn, .seg button, .star, .add-tool { transition: background-color .15s, color .15s, box-shadow .15s; } }
 </style>
+</head>
+<body>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-star" viewBox="0 0 24 24"><path class="fill" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M12 3.2l2.7 5.5 6 .9-4.35 4.25 1 6L12 17l-5.35 2.85 1-6L3.3 9.6l6-.9z"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
 </svg>
 
-<div class="wrap">
+<div class="masthead">
   <header class="top">
     <div>
       <h1>Innovation Check-ins</h1>
@@ -222,6 +253,8 @@ td a { color: var(--accent); }
       <span class="who" id="who"></span>
     </div>
   </header>
+</div>
+<div class="wrap">
 
   <div class="seg" role="tablist" aria-label="Sections" id="main-tabs">
     <button role="tab" id="tab-submit" aria-selected="true" aria-controls="view-submit">Check in</button>
@@ -826,4 +859,5 @@ td a { color: var(--accent); }
 })();
 </script>
 
-</body></html>
+</body>
+</html>
